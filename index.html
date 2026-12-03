@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAV Signage Rate Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working estimator's tool — plain, exact, fast on site or in office.
+   IDEA: a highway sign itself — green board, white border, reflective yellow accent.
+   PICTURE: live drawing of the board on its posts, to scale, with the price large beside it.
+   COLOUR and TYPE: highway green + white + sign yellow; Overpass (Highway Gothic lineage) + Inter.
+   LAYOUT: rates strip on top, inputs left, sticky drawing + breakdown right, quote below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f5,#0c1410);--card:light-dark(#fff,#13201a);--ink:light-dark(#111a15,#e8efe9);
+--mut:light-dark(#5b6b62,#93a69b);--line:light-dark(#dfe5e0,#24362c);--g:#006b3f;--gt:light-dark(#006b3f,#4fd08f);--g2:light-dark(#e6f2ec,#173326);
+--y:#ffc600;--red:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Overpass,Inter,sans-serif}
+header{background:var(--g);color:#fff;padding:18px max(5vw,16px);border-bottom:6px solid var(--y)}
+header h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+.rates{background:light-dark(#fff8d6,#2b2508);border:1px solid light-dark(#f0d86a,#5c4d12);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.rates h2{margin:0 0 8px;font-size:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{margin:0 0 12px;font-size:20px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{font-family:Overpass,sans-serif;font-weight:800;font-size:15px;color:var(--gt);padding:0;margin-bottom:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+input,select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px}
+.rates input{background:var(--card)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px}
+.chk label{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:44px}
+.chk input{width:20px;min-height:20px;margin:0;accent-color:var(--g)}
+.wt{font-size:14px;color:var(--gt);font-weight:600;margin:-2px 0 8px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.x{min-height:36px;padding:4px 10px;background:transparent;color:var(--red);border-color:var(--line)}
+.side{position:sticky;top:12px}
+.fig{position:relative;height:280px;background:var(--g2);border-radius:10px;margin-bottom:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(34px,5vw,46px);font-weight:800;line-height:1.05;white-space:nowrap}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 12px}
+.kp{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.kp div{font-size:13px;color:var(--mut)}.kp b{display:block;font-size:17px;color:var(--ink);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-bottom:0}
+td small{color:var(--mut);display:block}
+.mt{margin-top:20px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.scroll{overflow-x:auto}
+textarea{width:100%;min-height:110px;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+.empty{color:var(--mut);padding:14px 0}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><h1>NAV Signage Rate Calculator</h1><p>NAV Construction Company · board, frame and post costing</p></header>
+<div class="wrap">
+<form id="f" autocomplete="off">
+<section class="rates">
+<h2>My rates (all-in, with profit)</h2>
+<div class="row">
+<div><label for="rS">Signage ₹ per sqm</label><input id="rS" type="number" min="0" step="any" value="4400"></div>
+<div><label for="rF">Frame iron ₹ per kg</label><input id="rF" type="number" min="0" step="any" value="90"></div>
+<div><label for="rP">Post iron ₹ per kg</label><input id="rP" type="number" min="0" step="any" value="90"></div>
+<div><label for="rW">Extra weight % (wastage)</label><input id="rW" type="number" min="0" step="any" value="0"></div>
+<div><label for="rG">GST %</label><input id="rG" type="number" min="0" step="any" value="18"></div>
+</div>
+<p class="sub" style="margin:0">Iron ₹90/kg is only a placeholder — enter your rate. Everything you type is remembered in this browser.</p>
+</section>
+
+<div class="grid">
+<div class="card">
+<fieldset><legend>Board shape and size</legend>
+<div class="row">
+<div><label for="shape">Shape</label><select id="shape">
+<option value="rect">Rectangle / square</option><option value="circle">Circle</option>
+<option value="tri">Triangle (equilateral)</option><option value="oct">Octagon (stop sign)</option>
+<option value="custom">Other – enter area</option></select></div>
+<div><label for="unit">Size unit</label><select id="unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="ft">feet</option><option value="in">inch</option></select></div>
+<div><label for="qty">Quantity (boards)</label><input id="qty" type="number" min="1" step="1" value="1"></div>
+</div>
+<div class="row">
+<div id="w1"><label for="d1" id="l1">Width</label><input id="d1" type="number" min="0" step="any" value="1500"></div>
+<div id="w2"><label for="d2" id="l2">Height</label><input id="d2" type="number" min="0" step="any" value="900"></div>
+</div>
+<div class="chk" id="billRow"><label><input type="radio" name="bill" value="box" checked> Charge full rectangle (W × H)</label><label><input type="radio" name="bill" value="actual"> Charge actual shape area</label></div>
+</fieldset>
+
+<fieldset><legend>Back framing</legend>
+<div class="chk"><label><input type="checkbox" id="cFrame" checked> Include framing</label><label><input type="checkbox" id="cPer" checked> Frame around full edge</label></div>
+<div class="row" id="fSec"></div>
+<div class="wt" id="fWt"></div>
+<div class="row">
+<div><label for="nh">Horizontal stiffeners</label><input id="nh" type="number" min="0" step="1" value="2"></div>
+<div><label for="nv">Vertical stiffeners</label><input id="nv" type="number" min="0" step="1" value="0"></div>
+</div>
+</fieldset>
+
+<fieldset><legend>Posts</legend>
+<div class="row" id="pSec"></div>
+<div class="wt" id="pWt"></div>
+<div class="row">
+<div><label for="np">No. of posts</label><input id="np" type="number" min="0" step="1" value="2"></div>
+<div><label for="pl">Length of each post</label><input id="pl" type="number" min="0" step="any" value="3.5"></div>
+<div><label for="pu">Length unit</label><select id="pu"><option value="m">m</option><option value="ft">feet</option></select></div>
+</div>
+</fieldset>
+
+<fieldset><legend>Other charges (optional)</legend>
+<div class="row">
+<div><label for="xFd">Foundation ₹ per post</label><input id="xFd" type="number" min="0" step="any" value="0"></div>
+<div><label for="xIn">Installation ₹ per board</label><input id="xIn" type="number" min="0" step="any" value="0"></div>
+<div><label for="xTr">Transport / other ₹ per board</label><input id="xTr" type="number" min="0" step="any" value="0"></div>
+</div>
+<div><label for="desc">Note for quote (location / sign text)</label><input id="desc" type="text" placeholder="e.g. NH-58 km 112, direction sign"></div>
+</fieldset>
+</div>
+
+<aside class="card side" aria-live="polite">
+<div class="fig"><svg id="pic" role="img" aria-label="Board drawing"></svg></div>
+<div class="big" id="tot">₹0</div>
+<div class="sub" id="totSub"></div>
+<div class="kp"><div>Per board (ex GST)<b id="kPb"></b></div><div>Overall ₹ per sqm<b id="kSq"></b></div><div>Area<b id="kAr"></b></div><div>Iron per board<b id="kKg"></b></div></div>
+<table><tbody id="brk"></tbody></table>
+<div class="btns"><button type="button" id="add">Add to quote</button></div>
+</aside>
+</div>
+</form>
+
+<section class="card mt">
+<h2>Quote</h2>
+<div id="qBox"></div>
+<div class="btns"><button type="button" id="qCopy">Copy quote</button><button type="button" class="ghost" id="qClear">Clear quote</button></div>
+<p class="sub" id="qMsg"></p>
+<textarea id="qTxt" hidden readonly aria-label="Quote text"></textarea>
+<p class="sub">Weights are calculated from size (steel 7.85 g/cm³), without corner radius or zinc coating, so actual weighed iron can differ by a few percent. Use “Extra weight %” to cover it.</p>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:0};
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const f2=v=>(+v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const ld=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const UM={mm:.001,cm:.01,m:1,ft:.3048,in:.0254};
+const LBL={rect:['Width','Height'],circle:['Diameter',null],tri:['Side length',null],oct:['Width (flat to flat)',null],custom:['Area (sqm)','Edge length (m) for frame']};
+const NB=[['',''],['25 NB','33.7'],['32 NB','42.4'],['40 NB','48.3'],['50 NB','60.3'],['65 NB','76.1'],['80 NB','88.9'],['100 NB','114.3'],['150 NB','165.1']];
+const TYPES={pipe:'Round pipe',sq:'Square tube',rt:'Rectangular tube',ang:'Angle',bar:'Flat bar'};
+
+/* section builder: kg per metre from size in mm */
+function secUI(p,def){
+ $(p+'Sec').innerHTML=`<div><label for="${p}T">Section type</label><select id="${p}T">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>`+
+ `<div id="${p}NBw"><label for="${p}NB">Pipe size (fills OD)</label><select id="${p}NB">${NB.map(n=>`<option value="${n[1]}">${n[0]||'Choose NB'}${n[1]?' – OD '+n[1]:''}</option>`).join('')}</select></div>`+
+ `<div><label for="${p}A" id="${p}Al">A (mm)</label><input id="${p}A" type="number" min="0" step="any"></div>`+
+ `<div id="${p}Bw"><label for="${p}B" id="${p}Bl">B (mm)</label><input id="${p}B" type="number" min="0" step="any"></div>`+
+ `<div><label for="${p}t">Thickness (mm)</label><input id="${p}t" type="number" min="0" step="any"></div>`;
+ $(p+'T').value=def.T;$(p+'A').value=def.A;$(p+'B').value=def.B;$(p+'t').value=def.t;
+ $(p+'NB').addEventListener('change',e=>{if(e.target.value){$(p+'A').value=e.target.value;calc()}});
+}
+function secKg(p){
+ const T=$(p+'T').value,A=num($(p+'A').value),B=num($(p+'B').value),t=num($(p+'t').value);
+ $(p+'NBw').hidden=T!=='pipe';$(p+'Bw').hidden=!(T==='rt'||T==='ang');
+ $(p+'Al').textContent={pipe:'Outer dia OD (mm)',sq:'Side (mm)',rt:'Width (mm)',ang:'Leg A (mm)',bar:'Width (mm)'}[T];
+ $(p+'Bl').textContent=T==='ang'?'Leg B (mm)':'Height (mm)';
+ let area=0,name='';
+ if(T==='pipe'){area=A>t?Math.PI*(A-t)*t:0;name=`Pipe OD ${A}×${t}`}
+ else if(T==='sq'){area=A>2*t?(4*A-4*t)*t:0;name=`Sq tube ${A}×${A}×${t}`}
+ else if(T==='rt'){area=Math.min(A,B)>2*t?(2*(A+B)-4*t)*t:0;name=`Rect tube ${A}×${B}×${t}`}
+ else if(T==='ang'){area=Math.min(A,B)>t?(A+B-t)*t:0;name=`Angle ${A}×${B}×${t}`}
+ else{area=A*t;name=`Flat ${A}×${t}`}
+ const kg=area*0.00785;return{kg,name};
+}
+function geo(shape,a,b,u){
+ if(shape==='custom'){const s=Math.sqrt(a);return{A:a,P:b,bw:s,bh:s,box:a}}
+ a*=UM[u];b*=UM[u];
+ if(shape==='rect')return{A:a*b,P:2*(a+b),bw:a,bh:b,box:a*b};
+ if(shape==='circle')return{A:Math.PI*a*a/4,P:Math.PI*a,bw:a,bh:a,box:a*a};
+ if(shape==='tri'){const h=a*Math.sqrt(3)/2;return{A:Math.sqrt(3)/4*a*a,P:3*a,bw:a,bh:h,box:a*h}}
+ const s=a*(Math.SQRT2-1);return{A:2*(1+Math.SQRT2)*s*s,P:8*s,bw:a,bh:a,box:a*a};
+}
+
+let Q=ld('nav_quote2')||[],cur=null;
+secUI('f',{T:'ang',A:40,B:40,t:5});secUI('p',{T:'pipe',A:88.9,B:'',t:4});
+/* restore saved inputs */
+const S=ld('nav_form2');
+if(S)for(const[id,v]of Object.entries(S)){const el=$(id);if(!el)continue;if(el.type==='checkbox')el.checked=v;else el.value=v}
+if(S&&S._bill2){const r=document.querySelector(`[name=bill][value=${S._bill2}]`);if(r)r.checked=true}
+function saveForm(){const o={};document.querySelectorAll('#f input[id],#f select[id]').forEach(el=>{if(el.id==='desc'||el.id.endsWith('NB'))return;o[el.id]=el.type==='checkbox'?el.checked:el.value});
+ o._bill2=document.querySelector('[name=bill]:checked').value;sv('nav_form2',o)}
+
+function calc(){
+ const shape=$('shape').value,u=$('unit').value,L=LBL[shape];
+ $('l1').textContent=L[0]+(shape==='custom'?'':' ('+u+')');$('w2').hidden=!L[1];if(L[1])$('l2').textContent=L[1]+(shape==='custom'?'':' ('+u+')');
+ $('unit').disabled=shape==='custom';$('billRow').hidden=shape==='rect'||shape==='custom';
+ const g=geo(shape,num($('d1').value),num($('d2').value),u);
+ const bill=document.querySelector('[name=bill]:checked').value==='box'&&shape!=='rect'&&shape!=='custom'?g.box:g.A;
+ const qty=Math.max(1,Math.round(num($('qty').value))||1),wx=1+num($('rW').value)/100;
+ const rows=[];let kg=0;
+ rows.push(['Signage',`${f2(bill)} sqm × ${inr(num($('rS').value))}/sqm`,bill*num($('rS').value)]);
+ const fs=secKg('f'),ps=secKg('p');
+ $('fWt').textContent=`${fs.name} mm = ${f2(fs.kg)} kg per metre`;$('pWt').textContent=`${ps.name} mm = ${f2(ps.kg)} kg per metre`;
+ $('fSec').style.opacity=$('fWt').style.opacity=$('cFrame').checked?1:.45;
+ if($('cFrame').checked){const nh=Math.round(num($('nh').value)),nv=Math.round(num($('nv').value));
+  const len=($('cPer').checked?g.P:0)+nh*g.bw+nv*g.bh,k=len*fs.kg*wx;kg+=k;
+  rows.push(['Framing',`${f2(len)} m × ${f2(fs.kg)} kg/m = ${f2(k)} kg × ${inr(num($('rF').value))}/kg`,k*num($('rF').value)])}
+ const np=Math.round(num($('np').value)),pl=num($('pl').value)*($('pu').value==='ft'?.3048:1);
+ if(np&&pl){const k=np*pl*ps.kg*wx;kg+=k;rows.push(['Posts',`${np} × ${f2(pl)} m × ${f2(ps.kg)} kg/m = ${f2(k)} kg × ${inr(num($('rP').value))}/kg`,k*num($('rP').value)])}
+ const fd=num($('xFd').value),ins=num($('xIn').value),tr=num($('xTr').value);
+ if(fd&&np)rows.push(['Foundation',`${np} × ${inr(fd)}`,np*fd]);
+ if(ins)rows.push(['Installation','per board',ins]);
+ if(tr)rows.push(['Transport / other','per board',tr]);
+ const pb=rows.reduce((s,r)=>s+r[2],0),amt=pb*qty,gr=num($('rG').value),gst=amt*gr/100;
+ $('brk').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}<small>${esc(r[1])}</small></td><td class="n">${inr(r[2])}</td></tr>`).join('')+
+  `<tr class="tot"><td>Per board, ex GST</td><td class="n">${inr(pb)}</td></tr>`+
+  (qty>1?`<tr><td>× ${qty} boards</td><td class="n">${inr(amt)}</td></tr>`:'')+
+  `<tr><td>GST ${f2(gr)}%</td><td class="n">${inr(gst)}</td></tr>`+
+  `<tr class="tot"><td>Total with GST</td><td class="n">${inr(amt+gst)}</td></tr>`;
+ $('tot').textContent=inr(amt+gst);$('totSub').textContent=`Total with GST for ${qty} board${qty>1?'s':''}`;
+ $('kPb').textContent=inr(pb);$('kSq').textContent=bill?inr(pb/bill):'–';$('kAr').textContent=f2(bill)+' sqm';$('kKg').textContent=f2(kg)+' kg';
+ const nm={rect:'Rectangle',circle:'Circle',tri:'Triangle',oct:'Octagon',custom:'Board'}[shape];
+ const dim=shape==='custom'?`${f2(g.A)} sqm`:shape==='rect'?`${$('d1').value}×${$('d2').value} ${u}`:`${$('d1').value} ${u}`;
+ const d=$('desc').value.trim();
+ cur={d:`${nm} ${dim} (${f2(bill)} sqm)${np&&pl?`, ${np} posts ${ps.name} × ${f2(pl)} m`:''}${d?' — '+d:''}`,q:qty,r:pb,a:amt,g:gst,ar:bill*qty,kg:kg*qty};
+ draw(shape,g,np,pl);saveForm();
+}
+
+function draw(shape,g,np,pl){
+ const s=$('pic'),W=s.clientWidth||400,H=s.clientHeight||280,pad=34;
+ const tw=Math.max(g.bw,.01),th=Math.max(g.bh,pl,.01);
+ const k=Math.min((W-2*pad)/tw,(H-2*pad)/th),bw=g.bw*k,bh=g.bh*k,x0=(W-bw)/2,y0=(H-th*k)/2;
+ let posts='';
+ for(let i=0;i<np&&pl;i++){const px=x0+bw*(i+1)/(np+1);posts+=`<rect x="${px-4}" y="${y0}" width="8" height="${pl*k}" fill="#8a949c" stroke="#5d666d"/>`}
+ const cx=x0+bw/2,cy=y0+bh/2;let sh,fill='#006b3f',bd='#fff';
+ if(shape==='circle'){sh=`<circle cx="${cx}" cy="${cy}" r="${bw/2}"`;fill='#fff';bd='#c8102e'}
+ else if(shape==='tri'){sh=`<polygon points="${cx},${y0} ${x0+bw},${y0+bh} ${x0},${y0+bh}"`;fill='#fff';bd='#c8102e'}
+ else if(shape==='oct'){const c=bw*(1-1/(1+Math.SQRT2))/2,p=[[x0+c,y0],[x0+bw-c,y0],[x0+bw,y0+c],[x0+bw,y0+bh-c],[x0+bw-c,y0+bh],[x0+c,y0+bh],[x0,y0+bh-c],[x0,y0+c]];sh=`<polygon points="${p.map(q=>q.join(',')).join(' ')}"`;fill='#c8102e'}
+ else sh=`<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="${Math.min(bw,bh)*.04}"`;
+ const sw=Math.max(2,Math.min(bw,bh)*.05),cust=shape==='custom';
+ s.innerHTML=posts+`<g filter="drop-shadow(0 3px 4px rgba(0,0,0,.25))">${sh} fill="${fill}" stroke="${bd}" stroke-width="${sw}" stroke-linejoin="round"/></g>`+
+  (cust?'':`<text x="${cx}" y="${y0-10}" text-anchor="middle" font-size="13" fill="currentColor" font-family="Inter">${f2(g.bw)} m</text>`)+
+  (!cust&&(shape==='rect'||shape==='tri')?`<text x="${x0+bw+8}" y="${cy}" font-size="13" fill="currentColor" font-family="Inter" dominant-baseline="middle">${f2(g.bh)} m</text>`:'')+
+  (np&&pl?`<text x="${x0+bw/(np+1)+10}" y="${y0+pl*k-6}" font-size="12" fill="currentColor" font-family="Inter">post ${f2(pl)} m</text>`:'');
+}
+const ro=new ResizeObserver(()=>calc());ro.observe($('pic'));
+
+function quote(){
+ if(!Q.length){$('qBox').innerHTML='<p class="empty">No boards yet. Set a board above and press “Add to quote”.</p>';return}
+ const sub=Q.reduce((s,i)=>s+i.a,0),gst=Q.reduce((s,i)=>s+i.g,0),ar=Q.reduce((s,i)=>s+(i.ar||0),0),kg=Q.reduce((s,i)=>s+(i.kg||0),0);
+ $('qBox').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Description</th><th class="n">Qty</th><th class="n">Rate / board</th><th class="n">Amount</th><th></th></tr></thead><tbody>`+
+ Q.map((i,j)=>`<tr><td>${j+1}</td><td>${esc(i.d)}</td><td class="n">${i.q}</td><td class="n">${inr(i.r)}</td><td class="n">${inr(i.a)}</td><td><button type="button" class="x" data-del="${j}">Remove</button></td></tr>`).join('')+
+ `</tbody></table></div><table class="mt"><tbody><tr><td>Total area ${f2(ar)} sqm · iron ${f2(kg)} kg · Subtotal</td><td class="n">${inr(sub)}</td></tr><tr><td>GST</td><td class="n">${inr(gst)}</td></tr><tr class="tot"><td>Grand total</td><td class="n">${inr(sub+gst)}</td></tr></tbody></table>`;
+}
+function qText(){const sub=Q.reduce((s,i)=>s+i.a,0),gst=Q.reduce((s,i)=>s+i.g,0);
+ return 'NAV Construction Company — Signage quotation\n\n'+Q.map((i,j)=>`${j+1}. ${i.d}\n   Qty ${i.q} × ${inr(i.r)} = ${inr(i.a)}`).join('\n')+`\n\nSubtotal: ${inr(sub)}\nGST: ${inr(gst)}\nGrand total: ${inr(sub+gst)}`}
+
+$('f').addEventListener('input',calc);$('f').addEventListener('change',calc);$('f').addEventListener('submit',e=>e.preventDefault());
+$('add').addEventListener('click',()=>{if(!cur)return;Q.push(cur);sv('nav_quote2',Q);quote();$('qMsg').textContent='Added: '+cur.d});
+$('qBox').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){Q.splice(+d,1);sv('nav_quote2',Q);quote()}});
+let clr=0;$('qClear').addEventListener('click',()=>{if(!Q.length)return;if(!clr){clr=1;$('qClear').textContent='Click again to clear';setTimeout(()=>{clr=0;$('qClear').textContent='Clear quote'},3000);return}
+ Q=[];sv('nav_quote2',Q);quote();clr=0;$('qClear').textContent='Clear quote';$('qMsg').textContent='Quote cleared.'});
+$('qCopy').addEventListener('click',async()=>{if(!Q.length){$('qMsg').textContent='Add a board first.';return}const t=qText();
+ try{await navigator.clipboard.writeText(t);$('qMsg').textContent='Quote copied — paste into WhatsApp, email or Excel.'}
+ catch(e){$('qTxt').hidden=false;$('qTxt').value=t;$('qTxt').select();$('qMsg').textContent='Copy the text from the box below.'}});
+quote();calc();
+}
+</script>
+</body>
+</html>
